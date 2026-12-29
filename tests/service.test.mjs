@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
@@ -12,7 +12,7 @@ const exec = promisify(execFile);
 // Use a fresh Chrome profile and a DNS error page. No real login or game input.
 test("CLI shares a service, serializes commands, cancels holds and stops on disconnect",
   { skip: !process.env.TEST_CHROME, timeout: 30000 }, async t => {
-    const dir = await mkdtemp("/tmp/rail-test-");
+    const dir = await realpath(await mkdtemp("/tmp/rail-test-"));
     const launcher = join(dir, "offline-chrome");
     await writeFile(launcher, `#!/bin/sh
 exec "$TEST_CHROME" --no-proxy-server --disable-background-networking \\

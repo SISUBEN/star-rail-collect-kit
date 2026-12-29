@@ -12,6 +12,8 @@ const gameUrl = "https://sr.mihoyo.com/cloud/#/";
 const stateDir = resolve(process.env.STAR_RAIL_STATE_DIR ||
   join(process.env.XDG_STATE_HOME || join(homedir(), ".local", "state"), "star-rail-collect-kit"));
 const profile = join(stateDir, "profile");
+const defaultChrome = process.platform === "darwin"
+  ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "google-chrome";
 
 const help = `Usage: ./scripts/cloud-game <command>
   start | status | stop | service-stop
@@ -47,7 +49,7 @@ async function startBrowser() {
   const log = await open(logPath, "a", 0o600);
   let error;
   try {
-    const child = spawn(process.env.STAR_RAIL_CHROME || "google-chrome", [
+    const child = spawn(process.env.STAR_RAIL_CHROME || defaultChrome, [
       "--headless", "--no-first-run", "--no-default-browser-check", "--disable-extensions",
       "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=0",
       `--user-data-dir=${profile}`, "--window-size=1280,800", gameUrl,
@@ -292,7 +294,7 @@ const server = createServer(async (req, res) => {
 });
 
 if (process.argv[2] === "--serve") {
-  // The launcher holds an exclusive flock, so a leftover socket is stale.
+  // The launcher holds an exclusive lock, so a leftover socket is stale.
   const path = join(stateDir, "control.sock");
   await unlink(path).catch(error => { if (error.code !== "ENOENT") throw error; });
   process.on("SIGTERM", shutdown);

@@ -42,8 +42,19 @@ esac
 
 umask 077
 mkdir -p "$dir"
-setsid -f flock -n -F "$dir/service.lock" "$node_path" "$script_dir/cloud-game.mjs" --serve \
-  </dev/null >>"$dir/service.log" 2>&1
+# Start in a new session. The service process itself holds the exclusive lock.
+if [ "$(uname -s)" = Darwin ]; then
+  # macOS has no setsid or flock. Node detaches, and the lock taken by lockf on
+  # fd 9 survives exec into the service.
+  "$node_path" -e 'const [cmd, ...args] = process.argv.slice(1);
+    require("node:child_process").spawn(cmd, args, { detached: true, stdio: "inherit" }).unref()' \
+    /bin/sh -c 'exec 9>"$1"; /usr/bin/lockf -s -t 0 9 || exit; shift; exec "$@"' \
+    sh "$dir/service.lock" "$node_path" "$script_dir/cloud-game.mjs" --serve \
+    </dev/null >>"$dir/service.log" 2>&1
+else
+  setsid -f flock -n -F "$dir/service.lock" "$node_path" "$script_dir/cloud-game.mjs" --serve \
+    </dev/null >>"$dir/service.log" 2>&1
+fi
 for attempt in $(seq 1 100); do
   if [ -S "$socket" ]; then call_service "$@"; fi
   sleep 0.03

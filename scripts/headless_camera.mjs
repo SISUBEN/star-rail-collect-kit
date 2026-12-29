@@ -65,7 +65,23 @@ function prepareCameraLock() {
       await layer.requestPointerLock({ unadjustedMovement: true });
       button.dataset.capture = document.pointerLockElement === layer ? "locked" : "Pointer lock was lost.";
     } catch (error) {
-      button.dataset.capture = `${error.name}: ${error.message}`;
+      if (error.name !== "WrongDocumentError") {
+        button.dataset.capture = `${error.name}: ${error.message}`;
+        return;
+      }
+      // Headless Chrome on macOS has no pointer lock. Emulate its state so the
+      // game reads relative motion, and can still release and retake the lock.
+      let locked = layer;
+      const changed = () => document.dispatchEvent(new Event("pointerlockchange"));
+      Object.defineProperty(document, "pointerLockElement",
+        { configurable: true, get: () => locked?.isConnected ? locked : null });
+      document.exitPointerLock = () => { locked = null; changed(); };
+      Element.prototype.requestPointerLock = async function requestPointerLockWithFallback() {
+        locked = this;
+        changed();
+      };
+      changed();
+      button.dataset.capture = "locked";
     }
   }, { once: true });
 

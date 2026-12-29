@@ -4,7 +4,7 @@
 
 ## 一句话启动
 
-在 Linux 上准备 Chrome、Node.js 22.15 或更新版本、curl 7.76+ 和 util-linux（`setsid`、`flock`）。克隆本仓库，在仓库根目录打开支持子代理和本地命令的助手，发这句话。
+在 macOS 或 Linux 上准备 Chrome、Node.js 22.15 或更新版本和 curl 7.76+。Linux 还需要 util-linux（`setsid`、`flock`），macOS 使用系统自带的 `lockf`。克隆本仓库，在仓库根目录打开支持子代理和本地命令的助手，发这句话。
 
 > 请作为主代理，按本仓库 AGENTS.md 开始或继续翁法罗斯全收集，每张小地图交给一个子代理，优先查没有记录的点，计数已满的地图直接跳过。
 
@@ -12,7 +12,7 @@
 
 首次运行由子代理启动独立云游戏浏览器。出现官方登录码时，用自己的账号扫码并完成登录。看到角色和小地图后，子代理会读取现场计数并创建本地进度。运行状态默认放在 `${XDG_STATE_HOME:-$HOME/.local/state}/star-rail-collect-kit`，玩家进度保存在本地 `progress/`。
 
-## 在 Linux 服务器运行
+## 运行云游戏
 
 以下是子代理使用的云游戏命令。每次仅由持有会话的子代理发输入。
 
@@ -25,7 +25,7 @@
 
 `start` 就绪后，首次登录在[云·星穹铁道](https://sr.mihoyo.com/cloud/#/)首页点「开始游戏」。玩家扫码后，子代理继续点击「进入游戏」，等列车画面出现「点击进入」后再点击一次。以游戏内角色和小地图为开工标记。默认截图会被覆盖，可用 `shot 路径` 保存分类计数或领奖证据，保存到仓库外。
 
-脚本接受 `STAR_RAIL_CHROME` 指定 Chrome，接受 `STAR_RAIL_STATE_DIR` 指定状态目录。所有协作子代理使用同一个状态目录，请将它放在仓库外，避免提交登录凭据、日志或截图。Chrome 调试端口绑定本机回环地址。需要关闭浏览器时用 `./scripts/cloud-game stop`，浏览器会保留登录状态。
+macOS 默认使用「应用程序」里的 Google Chrome，Linux 默认使用 `google-chrome`，可用 `STAR_RAIL_CHROME` 指定其他路径。脚本接受 `STAR_RAIL_STATE_DIR` 指定状态目录。所有协作子代理使用同一个状态目录，请将它放在仓库外，避免提交登录凭据、日志或截图。Chrome 调试端口绑定本机回环地址。需要关闭浏览器时用 `./scripts/cloud-game stop`，浏览器会保留登录状态。
 
 ## 常驻服务与任务保活
 
@@ -61,7 +61,7 @@
 
 ## 验证控制脚本
 
-`node --test tests/*.test.mjs` 运行调度和保活单元测试。用 `TEST_CHROME=$(command -v google-chrome) node --test tests/*.test.mjs` 一并测试服务启停、按键取消和断线处理。集成测试使用独立临时目录和离线 Chrome 页面，不操作已有游戏会话。
+`node --test tests/*.test.mjs` 运行调度和保活单元测试。用 `TEST_CHROME=$(command -v google-chrome) node --test tests/*.test.mjs` 一并测试服务启停、按键取消和断线处理。macOS 上把 `TEST_CHROME` 设为 `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`。集成测试使用独立临时目录和离线 Chrome 页面，不操作已有游戏会话。
 
 ## 资料与模板
 
